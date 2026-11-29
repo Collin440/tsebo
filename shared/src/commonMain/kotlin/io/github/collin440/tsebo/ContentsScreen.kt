@@ -137,7 +137,9 @@ fun ContentsScreen(
                 modifier = Modifier.clickable { onOpen(lastOpened) },
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        PatternBand()
+        Spacer(Modifier.height(8.dp))
         entries.forEachIndexed { index, entry ->
             ContentsRow(entry = entry, index = index, onClick = { onOpen(entry) })
         }
