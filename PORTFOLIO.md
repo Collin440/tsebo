@@ -73,7 +73,7 @@ Detailed decisions live in [`docs/decisions/`](docs/decisions).
 | 018 | Pattern motion is slow (30 second loop), is read only while drawing, and has an animate flag | Keeps the screen comfortable to read, avoids redrawing the whole screen on every frame, and leaves room for a reduce-motion setting later | Accepted |
 | 019 | SonaGrid: a Lusona-inspired dot grid with Truchet-style arcs, generated from a seed and drawn in code | The pattern is unique to TSEBO, identical on Android and desktop, and a daily seed can later give each edition its own pattern. It is inspired by Chokwe Lusona drawings, not a copy of any traditional design, and the inspiration will be credited in the app | Accepted |
 | 020 | Tiles flip orientation slowly and independently (18 to 33 second cycles), driven by one frame clock that only the drawing code reads | Only a few tiles move at any moment, so the screen stays calm to read next to; no recomposition per frame; animate = false is the hook for a reduce-motion setting | Accepted |
-
+| 021 | Pattern seed is the UTC day count since 1970 (editionDay), multiplied by 31 plus a per-grid salt | Each day gets its own pattern with no server, storage or images, and the two grids on a screen still differ from each other. UTC rolls over at 02:00 in South Africa; once the Brief has a real edition date from Supabase, the seed will come from that date so the pattern and the edition always agree | Accepted |
 ## 7. Milestones
 
 - [x] Project created and running on the emulator
@@ -105,6 +105,7 @@ Estimated total: 16-18 weeks (a draft that I will revisit now that web is out of
 | 2026-11-22 | Fixed desktopApp to build with App(config) by reading the Supabase keys from local.properties at startup; deleted the exposed secret key from Supabase |
 | 2026-11-29 | Added PatternBand, a Canvas-drawn band of flowing waves and dots that drifts slowly, fades in when the screen appears and fades out at both edges, and placed it on the contents page; first step of the animated design direction, tested on a Samsung A13 |
 | 2026-11-29 | Replaced the wave band with SonaGrid, a seeded dot-and-arc pattern whose tiles slowly rewire themselves, used at the top and bottom of the contents page; PatternBand.kt is kept but unused for now |
+| 2026-11-29 | Added EditionSeed: the pattern seed now comes from today's date, so SonaGrid shows a different pattern every day; tested by temporarily offsetting the day on a Samsung A13, then removed the offset |
 
 ## 9. Screenshots and demo
 

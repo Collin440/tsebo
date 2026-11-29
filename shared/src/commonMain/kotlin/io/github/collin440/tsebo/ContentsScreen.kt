@@ -138,7 +138,7 @@ fun ContentsScreen(
             )
         }
         Spacer(Modifier.height(16.dp))
-        SonaGrid(seed = 3, rows = 2)
+        SonaGrid(seed = editionSeed(1), rows = 2)
         Spacer(Modifier.height(8.dp))
         entries.forEachIndexed { index, entry ->
             ContentsRow(entry = entry, index = index, onClick = { onOpen(entry) })
@@ -146,7 +146,7 @@ fun ContentsScreen(
         Spacer(Modifier.height(32.dp))
         Text("That's everything. Go build something.", color = CMuted, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
         Spacer(Modifier.height(24.dp))
-        SonaGrid()
+        SonaGrid(seed = editionSeed(2))
     }
 }
 
