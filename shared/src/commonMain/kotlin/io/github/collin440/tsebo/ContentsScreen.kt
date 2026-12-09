@@ -78,6 +78,7 @@ private fun buildEntries(state: HubsState): List<ContentsEntry> {
 fun ContentsScreen(
     lastOpened: ContentsEntry?,
     hubsState: HubsState,
+    authState: AuthState,
     onOpen: (ContentsEntry) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -111,6 +112,16 @@ fun ContentsScreen(
         }
         Text("research. discover. engineer.", color = CMuted, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
         Text("Today's edition", color = CTeal, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+        Text(
+            text = "session: " + when (authState) {
+                AuthState.Loading -> "checking"
+                AuthState.SignedOut -> "signed out"
+                is AuthState.SignedIn -> "signed in"
+            },
+            color = CMuted,
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace,
+        )
         if (hubsState is HubsState.Failed) {
             Spacer(Modifier.height(8.dp))
             Text(

@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.flowOf
 
 private sealed interface Screen {
     data object Splash : Screen
@@ -30,13 +32,19 @@ fun App(config: SupabaseConfig) {
         var hubsState by remember { mutableStateOf<HubsState>(HubsState.Loading) }
         var reloadCount by remember { mutableStateOf(0) }
 
-        val repositoryResult = remember(config) {
-            if (config.isConfigured) {
-                runCatching { HubRepository(createTseboSupabaseClient(config)) }
-            } else {
-                null
-            }
+        val clientResult = remember(config) {
+            if (config.isConfigured) runCatching { createTseboSupabaseClient(config) } else null
         }
+        val repositoryResult = remember(clientResult) {
+            clientResult?.map { HubRepository(it) }
+        }
+        val authRepository = remember(clientResult) {
+            clientResult?.getOrNull()?.let { AuthRepository(it) }
+        }
+        val authFlow = remember(authRepository) {
+            authRepository?.state ?: flowOf<AuthState>(AuthState.SignedOut)
+        }
+        val authState by authFlow.collectAsState(initial = AuthState.Loading)
 
         // Starts immediately, so hubs load while the splash plays.
         LaunchedEffect(repositoryResult, reloadCount) {
@@ -86,6 +94,7 @@ fun App(config: SupabaseConfig) {
                 Screen.Contents -> ContentsScreen(
                     lastOpened = lastOpened,
                     hubsState = hubsState,
+                    authState = authState,
                     onOpen = { entry ->
                         lastOpened = entry
                         screen = Screen.Section(entry)
