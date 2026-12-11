@@ -17,10 +17,17 @@ import androidx.compose.runtime.setValue
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 private sealed interface Screen {
     data object Splash : Screen
     data object Contents : Screen
+
+    data object SignIn : Screen
+
+    data object SignUp : Screen
     data class Section(val entry: ContentsEntry) : Screen
 }
 
@@ -31,6 +38,7 @@ fun App(config: SupabaseConfig) {
         var lastOpened by remember { mutableStateOf<ContentsEntry?>(null) }
         var hubsState by remember { mutableStateOf<HubsState>(HubsState.Loading) }
         var reloadCount by remember { mutableStateOf(0) }
+        var splashDone by remember { mutableStateOf(false) }
 
         val clientResult = remember(config) {
             if (config.isConfigured) runCatching { createTseboSupabaseClient(config) } else null
@@ -45,6 +53,26 @@ fun App(config: SupabaseConfig) {
             authRepository?.state ?: flowOf<AuthState>(AuthState.SignedOut)
         }
         val authState by authFlow.collectAsState(initial = AuthState.Loading)
+        val scope = rememberCoroutineScope()
+
+        // Once the splash is done, route by session: signed in goes to Contents, signed out to SignIn.
+        LaunchedEffect(splashDone, authState) {
+            if (!splashDone) return@LaunchedEffect
+            val onAuthScreen = screen is Screen.SignIn || screen is Screen.SignUp
+            when (authState) {
+                AuthState.Loading -> {
+                    // If the session never resolves (for example offline), do not hang on the splash.
+                    delay(5_000)
+                    if (screen is Screen.Splash) screen = Screen.SignIn
+                }
+                AuthState.SignedOut -> {
+                    if (!onAuthScreen) screen = Screen.SignIn
+                }
+                is AuthState.SignedIn -> {
+                    if (onAuthScreen || screen is Screen.Splash) screen = Screen.Contents
+                }
+            }
+        }
 
         // Starts immediately, so hubs load while the splash plays.
         LaunchedEffect(repositoryResult, reloadCount) {
@@ -90,16 +118,31 @@ fun App(config: SupabaseConfig) {
             label = "screens",
         ) { current ->
             when (current) {
-                Screen.Splash -> SplashScreen(onFinished = { screen = Screen.Contents })
+                Screen.Splash -> SplashScreen(onFinished = { splashDone = true })
                 Screen.Contents -> ContentsScreen(
                     lastOpened = lastOpened,
                     hubsState = hubsState,
                     authState = authState,
+                    onSignOut = { scope.launch { authRepository?.signOut() } },
                     onOpen = { entry ->
                         lastOpened = entry
                         screen = Screen.Section(entry)
                     },
                     onRetry = { reloadCount++ },
+                )
+                Screen.SignIn -> SignInScreen(
+                    onSignIn = { email, password ->
+                        authRepository?.signIn(email, password)
+                            ?: AuthResult.Failure("The app is not connected to Supabase. Check the keys.")
+                    },
+                    onGoToSignUp = { screen = Screen.SignUp },
+                )
+                Screen.SignUp -> SignUpScreen(
+                    onSignUp = { email, password ->
+                        authRepository?.signUp(email, password)
+                            ?: AuthResult.Failure("The app is not connected to Supabase. Check the keys.")
+                    },
+                    onGoToSignIn = { screen = Screen.SignIn },
                 )
                 is Screen.Section -> SectionPlaceholder(current.entry, onBack = { screen = Screen.Contents })
             }

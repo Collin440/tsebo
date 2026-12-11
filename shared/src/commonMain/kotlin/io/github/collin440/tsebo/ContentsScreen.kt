@@ -79,6 +79,7 @@ fun ContentsScreen(
     lastOpened: ContentsEntry?,
     hubsState: HubsState,
     authState: AuthState,
+    onSignOut: () -> Unit,
     onOpen: (ContentsEntry) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -122,6 +123,17 @@ fun ContentsScreen(
             fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
         )
+
+        if (authState is AuthState.SignedIn) {
+            Text(
+                text = "> sign out",
+                color = CPurple,
+                fontSize = 14.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.clickable(onClick = onSignOut).padding(vertical = 6.dp),
+            )
+        }
+
         if (hubsState is HubsState.Failed) {
             Spacer(Modifier.height(8.dp))
             Text(
