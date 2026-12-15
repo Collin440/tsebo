@@ -39,6 +39,7 @@ fun App(config: SupabaseConfig) {
         var hubsState by remember { mutableStateOf<HubsState>(HubsState.Loading) }
         var reloadCount by remember { mutableStateOf(0) }
         var splashDone by remember { mutableStateOf(false) }
+        var profile by remember { mutableStateOf<Profile?>(null) }
 
         val clientResult = remember(config) {
             if (config.isConfigured) runCatching { createTseboSupabaseClient(config) } else null
@@ -49,10 +50,27 @@ fun App(config: SupabaseConfig) {
         val authRepository = remember(clientResult) {
             clientResult?.getOrNull()?.let { AuthRepository(it) }
         }
+        val profileRepository = remember(clientResult) {
+            clientResult?.getOrNull()?.let { ProfileRepository(it) }
+        }
         val authFlow = remember(authRepository) {
             authRepository?.state ?: flowOf<AuthState>(AuthState.SignedOut)
         }
         val authState by authFlow.collectAsState(initial = AuthState.Loading)
+
+        // Loads your own profile whenever you sign in, and forgets it when you sign out.
+        LaunchedEffect(authState, profileRepository) {
+            profile = when (val state = authState) {
+                is AuthState.SignedIn -> try {
+                    profileRepository?.loadOwn(state.userId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                else -> null
+            }
+        }
         val scope = rememberCoroutineScope()
 
         // Once the splash is done, route by session: signed in goes to Contents, signed out to SignIn.
@@ -123,6 +141,7 @@ fun App(config: SupabaseConfig) {
                     lastOpened = lastOpened,
                     hubsState = hubsState,
                     authState = authState,
+                    sigilSeed = profile?.sigilSeed,
                     onSignOut = { scope.launch { authRepository?.signOut() } },
                     onOpen = { entry ->
                         lastOpened = entry

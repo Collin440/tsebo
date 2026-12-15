@@ -83,6 +83,8 @@ Detailed decisions live in [`docs/decisions/`](docs/decisions).
 | 028 | Auth screens use real text fields (BasicTextField inside TerminalField) with a terminal look, and Canvas is decoration only | Keyboard types, IME actions, selection, paste and screen readers keep working; only the look is custom | Accepted |
 | 029 | Confirm email is OFF in Supabase for development, and the sign-up screen already shows a "check your email" message | Sign-up signs people in straight away while building; BEFORE THE BETA confirmation must be turned back on, with custom SMTP set up and the sign-up message tested | Accepted |
 | 030 | The sign-up screen enforces a minimum password length of 8 itself, with a confirm field | No minimum-length setting was found in the Supabase dashboard; the check is a courtesy to the person, not security, and the setting should be looked for again before the beta | Accepted |
+| 031 | The Sigil is a 6 by 6 mirrored dot-and-arc avatar drawn in Canvas from the profile's sigil_seed, building itself tile by tile in 1 second, with an animate flag for a static version | The app has no images, so a seeded pattern is each person's avatar; the left half comes from the seed and the right half mirrors it so it reads as a badge; the same seed always gives the same Sigil on every device | Accepted |
+| 032 | ProfileRepository reads only the signed-in person's own id and sigil_seed, and a failed read simply shows no Sigil instead of an error | Row Level Security already returns only the person's own row, the id filter is a second layer, and a missing avatar must never block signing in or reading the Brief | Accepted |
 
 ## 7. Milestones
 
@@ -119,6 +121,7 @@ Estimated total: 16-18 weeks (a draft that I will revisit now that web is out of
 | 2026-12-09 | Added 003_profiles.sql: a profiles table linked to auth.users with Row Level Security, column-level update permissions, an updated_at trigger and a sign-up trigger that creates a skeleton profile with a random Sigil seed; tested in Supabase with a test user and removed the test user afterwards |
 | 2026-12-10 | Added Supabase Auth to the client, with AuthRepository and AuthState, and a temporary session status line on the contents page; tested on a device: the app reports signed out, and the hubs and patterns still work; sign-in screens and the session-restore test are still to come |
 | 2026-12-11 | Added sign-in and sign-up screens with real text fields (TerminalField), navigation that follows the session, and a sign-out link; tested on a Samsung A13: sign-in works and the session survives the app being swiped away; still to test: sign-up with a new email and its profile row, sign-out, airplane mode and the back gesture |
+| 2026-12-15 | Added the Sigil (Sigil.kt) and ProfileRepository: after sign-in the contents page loads the person's own profile and shows a Sigil drawn from their random seed; tested on a Samsung A13: sign-up with a new email creates its profile row, sign-out works, the app opens signed in while offline, and the Sigil builds after sign-in; still to test: two accounts showing different Sigils, and the message for a duplicate email on sign-up |
 
 ## 9. Screenshots and demo
 

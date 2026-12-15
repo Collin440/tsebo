@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,6 +80,7 @@ fun ContentsScreen(
     lastOpened: ContentsEntry?,
     hubsState: HubsState,
     authState: AuthState,
+    sigilSeed: String?,
     onSignOut: () -> Unit,
     onOpen: (ContentsEntry) -> Unit,
     onRetry: () -> Unit,
@@ -92,16 +94,25 @@ fun ContentsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
-        Text(
-            "TSEBO",
-            color = CText,
-            fontSize = 22.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.pointerInput(Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "TSEBO",
+                color = CText,
+                fontSize = 22.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.pointerInput(Unit) {
 
-            },
-        )
+                },
+            )
+            if (sigilSeed != null) {
+                Sigil(seed = sigilSeed, edge = 44.dp)
+            }
+        }
         val showVersion = false
         if (showVersion) {
             Text(
