@@ -43,6 +43,7 @@ fun SignInScreen(
     var showPassword by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var failures by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val canSubmit = email.isNotBlank() && password.isNotEmpty() && !busy
@@ -55,7 +56,10 @@ fun SignInScreen(
         scope.launch {
             val result = onSignIn(email, password)
             busy = false
-            if (result is AuthResult.Failure) error = result.message
+            if (result is AuthResult.Failure) {
+                error = result.message
+                failures++
+            }
         }
     }
 
@@ -114,6 +118,13 @@ fun SignInScreen(
                         .padding(start = 12.dp),
                 )
             },
+        )
+
+        Spacer(Modifier.height(12.dp))
+        TileLock(
+            filled = (password.length / 12f).coerceAtMost(1f),
+            failures = failures,
+            seed = editionSeed(5),
         )
 
         error?.let {
