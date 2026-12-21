@@ -10,16 +10,17 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import kotlin.coroutines.cancellation.CancellationException
-import androidx.compose.runtime.collectAsState
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 
 private sealed interface Screen {
     data object Splash : Screen
@@ -28,6 +29,8 @@ private sealed interface Screen {
     data object SignIn : Screen
 
     data object SignUp : Screen
+
+    data object Onboarding : Screen
     data class Section(val entry: ContentsEntry) : Screen
 }
 
@@ -40,6 +43,7 @@ fun App(config: SupabaseConfig) {
         var reloadCount by remember { mutableStateOf(0) }
         var splashDone by remember { mutableStateOf(false) }
         var profile by remember { mutableStateOf<Profile?>(null) }
+        var profileChecked by remember { mutableStateOf(false) }
 
         val clientResult = remember(config) {
             if (config.isConfigured) runCatching { createTseboSupabaseClient(config) } else null
@@ -59,22 +63,29 @@ fun App(config: SupabaseConfig) {
         val authState by authFlow.collectAsState(initial = AuthState.Loading)
 
         // Loads your own profile whenever you sign in, and forgets it when you sign out.
+        // If the profile does not arrive within 6 seconds, the app carries on without it.
         LaunchedEffect(authState, profileRepository) {
-            profile = when (val state = authState) {
-                is AuthState.SignedIn -> try {
-                    profileRepository?.loadOwn(state.userId)
+            val state = authState
+            if (state is AuthState.SignedIn) {
+                profileChecked = false
+                profile = try {
+                    withTimeoutOrNull(6_000) { profileRepository?.loadOwn(state.userId) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     null
                 }
-                else -> null
+                profileChecked = true
+            } else {
+                profile = null
+                profileChecked = false
             }
         }
         val scope = rememberCoroutineScope()
 
-        // Once the splash is done, route by session: signed in goes to Contents, signed out to SignIn.
-        LaunchedEffect(splashDone, authState) {
+        // Once the splash is done, route by session. Signed-in people whose profile has no lens yet
+        // go to onboarding; everyone else signed in goes to Contents.
+        LaunchedEffect(splashDone, authState, profileChecked, profile) {
             if (!splashDone) return@LaunchedEffect
             val onAuthScreen = screen is Screen.SignIn || screen is Screen.SignUp
             when (authState) {
@@ -87,7 +98,15 @@ fun App(config: SupabaseConfig) {
                     if (!onAuthScreen) screen = Screen.SignIn
                 }
                 is AuthState.SignedIn -> {
-                    if (onAuthScreen || screen is Screen.Splash) screen = Screen.Contents
+                    if (profileChecked) {
+                        val current = profile
+                        val needsOnboarding = current != null && current.lens == null
+                        if (needsOnboarding) {
+                            if (screen !is Screen.Onboarding) screen = Screen.Onboarding
+                        } else if (onAuthScreen || screen is Screen.Splash || screen is Screen.Onboarding) {
+                            screen = Screen.Contents
+                        }
+                    }
                 }
             }
         }
@@ -162,6 +181,27 @@ fun App(config: SupabaseConfig) {
                             ?: AuthResult.Failure("The app is not connected to Supabase. Check the keys.")
                     },
                     onGoToSignIn = { screen = Screen.SignIn },
+                )
+                Screen.Onboarding -> OnboardingScreen(
+                    hubs = (hubsState as? HubsState.Loaded)?.hubs.orEmpty(),
+                    onSave = { role, lens, interests ->
+                        val currentProfile = profile
+                        val userId = (authState as? AuthState.SignedIn)?.userId
+                        if (currentProfile == null || userId == null || profileRepository == null) {
+                            "Could not save right now. Try again."
+                        } else {
+                            try {
+                                profileRepository.saveOnboarding(userId, role, lens, interests)
+                                profile = currentProfile.copy(role = role, lens = lens, interests = interests)
+                                null
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                "Could not save. Check your connection and try again."
+                            }
+                        }
+                    },
+                    onSignOut = { scope.launch { authRepository?.signOut() } },
                 )
                 is Screen.Section -> SectionPlaceholder(current.entry, onBack = { screen = Screen.Contents })
             }

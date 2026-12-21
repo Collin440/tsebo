@@ -10,15 +10,29 @@ import kotlinx.serialization.Serializable
 data class Profile(
     val id: String,
     @SerialName("sigil_seed") val sigilSeed: String,
+    val role: String? = null,
+    val lens: String? = null,
+    val interests: List<String> = emptyList(),
 )
 
-/** Reads the signed-in person's own profile. Row Level Security only ever returns their own row. */
+/** Reads and updates the signed-in person's own profile. Row Level Security limits it to their own row. */
 class ProfileRepository(private val client: SupabaseClient) {
 
     suspend fun loadOwn(userId: String): Profile? =
         client.from("profiles")
-            .select(Columns.list("id", "sigil_seed")) {
+            .select(Columns.list("id", "sigil_seed", "role", "lens", "interests")) {
                 filter { eq("id", userId) }
             }
             .decodeSingleOrNull<Profile>()
+
+    /** Saves the three onboarding answers. Only these columns are sent, so nothing else can change. */
+    suspend fun saveOnboarding(userId: String, role: String, lens: String, interests: List<String>) {
+        client.from("profiles").update({
+            Profile::role setTo role
+            Profile::lens setTo lens
+            Profile::interests setTo interests
+        }) {
+            filter { eq("id", userId) }
+        }
+    }
 }
