@@ -104,7 +104,7 @@ fun OnboardingScreen(
             fontFamily = FontFamily.Monospace,
         )
         Spacer(Modifier.height(16.dp))
-        SonaGrid(seed = editionSeed(6), rows = 2)
+        LensGrid(lens = lens)
         Spacer(Modifier.height(24.dp))
         Text("set up your lens", color = TseboColors.Text, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
 

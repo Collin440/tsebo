@@ -100,7 +100,7 @@ fun SignUpScreen(
             fontFamily = FontFamily.Monospace,
         )
         Spacer(Modifier.height(16.dp))
-        SonaGrid(seed = editionSeed(4), rows = 2)
+        SonaGrid(seed = editionSeed(6), rows = 2)
         Spacer(Modifier.height(24.dp))
         Text("create an account", color = TseboColors.Text, fontSize = 18.sp, fontFamily = FontFamily.Monospace)
         Spacer(Modifier.height(16.dp))
