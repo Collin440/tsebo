@@ -161,6 +161,7 @@ fun App(config: SupabaseConfig) {
                     hubsState = hubsState,
                     authState = authState,
                     sigilSeed = profile?.sigilSeed,
+                    lens = profile?.lens,
                     onSignOut = { scope.launch { authRepository?.signOut() } },
                     onOpen = { entry ->
                         lastOpened = entry

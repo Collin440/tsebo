@@ -81,6 +81,7 @@ fun ContentsScreen(
     hubsState: HubsState,
     authState: AuthState,
     sigilSeed: String?,
+    lens: String?,
     onSignOut: () -> Unit,
     onOpen: (ContentsEntry) -> Unit,
     onRetry: () -> Unit,
@@ -172,7 +173,11 @@ fun ContentsScreen(
             )
         }
         Spacer(Modifier.height(16.dp))
-        SonaGrid(seed = editionSeed(1), rows = 2)
+        if (lens != null) {
+            LensGrid(lens = lens)
+        } else {
+            SonaGrid(seed = editionSeed(1), rows = 2)
+        }
         Spacer(Modifier.height(8.dp))
         entries.forEachIndexed { index, entry ->
             ContentsRow(entry = entry, index = index, onClick = { onOpen(entry) })
